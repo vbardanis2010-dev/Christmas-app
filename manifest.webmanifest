@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "Christmas Countdown",
+  "short_name": "Christmas",
+  "description": "A magical Christmas countdown, advent calendar, music and bauble game.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#081428",
+  "theme_color": "#081428",
+  "icons": [
+    {
+      "src": "./icons/christmas.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/christmas.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

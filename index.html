@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#081428">
+  <meta name="description" content="A magical Christmas Countdown with music, an advent calendar, a bauble game and more.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Christmas Countdown">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/christmas.svg" type="image/svg+xml">
+  <title>Christmas Countdown</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #081428; }
+    #app { display: block; width: 100%; height: 100%; height: 100dvh; border: 0; }
+  </style>
+</head>
+<body>
+  <iframe id="app" src="./index.htm.html" title="Christmas Countdown" allow="autoplay; fullscreen" allowfullscreen></iframe>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
