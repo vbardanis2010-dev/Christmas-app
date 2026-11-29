@@ -1,20 +1,18 @@
 {
   "name": "Christmas Countdown",
   "short_name": "Xmas Countdown",
-  "start_url": "./index.html",
+  "description": "A magical Christmas countdown with music, an advent calendar, games and winter scenes.",
+  "start_url": "./index.htm.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#050b18",
   "theme_color": "#081428",
   "icons": [
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "icons/christmas.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
