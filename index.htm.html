@@ -538,7 +538,7 @@ details p{font-size:12.5px;line-height:1.6;color:var(--text-dim);margin:10px 0 0
       <div style="width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(150deg,#ef4b5e,#8e1220);box-shadow:0 8px 22px rgba(198,40,40,.4)">🎵</div>
       <div style="flex:1">
         <strong style="font-size:15px;display:block">Christmas Music</strong>
-        <span style="font-size:11.5px;color:var(--text-dim);font-weight:600">Original instrumental arrangements</span>
+        <span style="font-size:11.5px;color:var(--text-dim);font-weight:600">Real recorded Christmas arrangements</span>
       </div>
     </div>
     <div class="diff-row" style="margin-bottom:12px">
@@ -548,8 +548,12 @@ details p{font-size:12.5px;line-height:1.6;color:var(--text-dim);margin:10px 0 0
     </div>
     <div id="trackList"></div>
     <p style="font-size:11px;color:var(--text-dim);text-align:center;margin:14px 0 0;line-height:1.6;font-weight:600">
-      All melodies are public-domain traditional carols, performed by an original synthesizer engine built into this app.
+      Recorded arrangements by Kevin MacLeod. The player keeps going while you browse.
     </p>
+    <details style="font-size:11px;color:var(--text-dim);line-height:1.6;margin:10px 4px 24px">
+      <summary>Music credits &amp; licenses</summary>
+      <p>Kevin MacLeod (incompetech.com): <a href="https://commons.wikimedia.org/wiki/File:We_Wish_you_a_Merry_Christmas_(Kevin_MacLeod_)_(ISRC_USUAN1100369).oga" target="_blank" rel="noopener">We Wish You a Merry Christmas</a>, <a href="https://commons.wikimedia.org/wiki/File:Jingle_Bells_(90bpm)_(Kevin_MacLeod)_(ISRC_USUAN1100187).oga" target="_blank" rel="noopener">Jingle Bells</a>, <a href="https://commons.wikimedia.org/wiki/File:Angels_We_Have_Heard_on_High_(Kevin_MacLeod)_(ISRC_USUAN1100329).oga" target="_blank" rel="noopener">Angels We Have Heard on High</a>, <a href="https://commons.wikimedia.org/wiki/File:Silent_Night_(Kevin_MacLeod)_(ISRC_USUAN1100075).oga" target="_blank" rel="noopener">Silent Night</a>, <a href="https://commons.wikimedia.org/wiki/File:Oh_Holy_Night_(Kevin_MacLeod)_(ISRC_USUAN1100127).oga" target="_blank" rel="noopener">O Holy Night</a> and <a href="https://commons.wikimedia.org/wiki/File:Oh,_Little_Town_of_Bethlehem_(Kevin_MacLeod)_(ISRC_USUAN1100307).oga" target="_blank" rel="noopener">O Little Town of Bethlehem</a>. Shared under Creative Commons Attribution licenses (CC BY 2.0/3.0). Recordings are included unmodified. <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">License details</a>.</p>
+    </details>
   </section>
 
   <!-- ============ BAUBLE BOX ============ -->
@@ -1306,185 +1310,87 @@ const AE = {
     this.delay.connect(fb); fb.connect(this.delay);
     this.delay.connect(this.wet); this.wet.connect(this.ctx.destination);
   },
-  setVolume(v) { if (this.master) this.master.gain.value = v; }
+  setVolume(v) {
+    if (this.master) this.master.gain.value = v;
+    if (music && music.audio) music.audio.volume = v;
+  }
 };
 
-function noteToMidi(n) {
-  const m = /^([A-G])(#|b)?(-?\d)$/.exec(n);
-  if (!m) return 60;
-  const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]];
-  const acc = m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0;
-  return 12 * (parseInt(m[3], 10) + 1) + base + acc;
-}
-function parseMelody(str) {
-  return str.trim().split(/\s+/).map(tok => {
-    const parts = tok.split(":");
-    const n = parts[0], d = parseFloat(parts[1]) || 1;
-    return { midi: n === "R" ? null : noteToMidi(n), dur: d };
-  });
-}
-
 const TRACKS = [
-  { id: "deck", title: "Deck The Halls", bpm: 126, free: true, e: "🔔", c: ["#e63946", "#7f1010"],
-    notes: "G4:1 G4:1 A4:1 G4:1 C5:1 B4:2 A4:1 A4:1 B4:1 A4:1 D5:1 C5:2 G4:1 G4:1 A4:1 G4:1 C5:1 B4:1 A4:1 B4:1 C5:1 C5:1 B4:1 A4:1 G4:2 F#4:1 G4:2 R:1" },
-  { id: "tree", title: "Oh Christmas Tree", bpm: 104, free: true, e: "🎄", c: ["#2a9d8f", "#0f5132"],
-    notes: "C5:1 C5:1 C5:2 D5:1 C5:1 B4:2 A4:1 A4:1 A4:2 B4:1 A4:1 G4:2 C5:1 C5:1 C5:2 D5:1 C5:1 B4:2 A4:1 B4:1 A4:1 G4:1 F4:2 E4:2 R:1" },
-  { id: "silent", title: "Silent Night", bpm: 72, free: true, e: "🌙", c: ["#4a6fa5", "#0e2244"],
-    notes: "G4:1.5 A4:0.5 G4:1 E4:3 G4:1.5 A4:0.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:0.5 A4:1 G4:1.5 A4:0.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:0.5 A4:1 G4:1.5 A4:0.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:0.5 B4:1 C5:3 D5:2 F5:1.5 D5:0.5 B4:1 C5:3 R:1" },
-  { id: "wish", title: "We Wish You a Merry Christmas", bpm: 122, free: true, e: "🎅", c: ["#c62828", "#5b0d14"],
-    notes: "C5:1 F5:1 F5:1 G5:1 F5:1 E5:1 D5:2 D5:1 G5:1 G5:1 A5:1 G5:1 F5:1 E5:2 E5:1 A5:1 A5:1 Bb5:1 A5:1 G5:1 F5:1 D5:1 C5:1 C5:1 D5:1 G5:1 E5:1 F5:2 C5:1 F5:1 F5:1 G5:1 F5:1 E5:1 D5:2 D5:1 G5:1 G5:1 A5:1 G5:1 F5:1 E5:2 E5:1 A5:1 A5:1 Bb5:1 A5:1 G5:1 F5:1 D5:1 C5:1 D5:1 G5:1 E5:1 F5:3 R:1" },
-  { id: "adeste", title: "Adeste Fideles", bpm: 96, free: true, e: "⭐", c: ["#b8860b", "#5a3a00"],
-    notes: "G4:1 G4:1 A4:1 G4:1 F#4:1 G4:1 A4:2 B4:2 A4:1 G4:1 A4:4 G4:1 G4:1 A4:1 G4:1 F#4:1 G4:1 A4:2 D5:2 C5:1 B4:1 A4:4 R:1" },
-  { id: "carol", title: "Carol of the Bells", bpm: 152, free: false, e: "🔔", c: ["#6a4c93", "#2b1a4a"],
-    notes: "G4:1 F#4:1 G4:1 F#4:1 G4:1 F#4:1 G4:1 F#4:1 G4:1 F#4:1 G4:1 F#4:1 E4:1 D4:1 E4:1 F#4:1 G4:1 F#4:1 G4:1 F#4:1 A4:1 G4:1 F#4:1 G4:1 B4:1 A4:1 G4:1 F#4:1 E4:1 D4:1 E4:2" },
-  { id: "jingle", title: "Jingle Bells", bpm: 142, free: false, e: "🛷", c: ["#e76f51", "#8c2f1b"],
-    notes: "E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1 D4:1 E4:4 F4:1 F4:1 F4:1 F4:1 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 R:1" },
-  { id: "noel", title: "The First Noel", bpm: 100, free: false, e: "✨", c: ["#2a6f97", "#0d2f4a"],
-    notes: "C5:2 C5:1 B4:1 C5:2 D5:2 E5:2 D5:1 C5:1 B4:2 A4:2 G4:2 G4:1 A4:1 B4:2 C5:2 D5:2 E5:2 D5:2 C5:4 R:1" },
-  { id: "holy", title: "O Holy Night", bpm: 78, free: false, e: "🕯️", c: ["#7a5c9e", "#2b1b45"],
-    notes: "C5:2 C5:1 C5:1 D5:2 E5:4 C5:2 C5:1 C5:1 D5:2 E5:4 G5:2 F5:1 E5:1 D5:2 C5:6 R:1" },
-  { id: "manger", title: "Away in a Manger", bpm: 92, free: false, e: "👶", c: ["#3f8f7a", "#123f33"],
-    notes: "G4:1 G4:1 E4:1 G4:1 A4:1 G4:1 E4:3 G4:1 G4:1 E4:1 G4:1 A4:1 G4:1 E4:3 D5:1 D5:1 C5:1 A4:1 G4:1 A4:1 C5:4 R:1" },
-  { id: "snowfall", title: "Snowfall Lullaby", bpm: 84, free: false, premiumOnly: true, e: "❄️", c: ["#7fb8ff", "#1c3a68"],
-    notes: "A4:1 C5:1 E5:1 C5:1 B4:1 D5:1 F5:1 D5:1 C5:1 E5:1 G5:1 E5:1 D5:2 C5:2 A4:1 C5:1 E5:1 C5:1 B4:1 D5:1 F5:1 D5:1 E5:2 D5:1 C5:1 A4:4 R:1" },
-  { id: "bells", title: "Golden Bells", bpm: 112, free: false, premiumOnly: true, e: "🌟", c: ["#f4c14e", "#8a5f00"],
-    notes: "C5:1 E5:1 G5:1 E5:1 D5:1 F5:1 A5:1 F5:1 E5:1 G5:1 B5:1 G5:1 F5:2 E5:2 C5:1 E5:1 G5:1 E5:1 D5:1 F5:1 A5:1 F5:1 G5:2 F5:1 E5:1 C5:4 R:1" }
+  { id: "wish", title: "We Wish You a Merry Christmas", src: "./assets/audio/we-wish-you-a-merry-christmas.ogg", free: true, e: "🎅", c: ["#c62828", "#5b0d14"], style: "Brass, strings & bells" },
+  { id: "jingle", title: "Jingle Bells", src: "./assets/audio/jingle-bells.ogg", free: true, e: "🛷", c: ["#e76f51", "#8c2f1b"], style: "Piano, flute, clarinet & horn" },
+  { id: "angels", title: "Angels We Have Heard on High", src: "./assets/audio/angels-we-have-heard-on-high.ogg", free: true, e: "👼", c: ["#2a6f97", "#0d2f4a"], style: "Clarinet, French horn & strings" },
+  { id: "silent", title: "Silent Night", src: "./assets/audio/silent-night.ogg", free: true, e: "🌙", c: ["#4a6fa5", "#0e2244"], style: "Piano arrangement" },
+  { id: "holy", title: "O Holy Night", src: "./assets/audio/oh-holy-night.ogg", free: false, e: "🕯️", c: ["#7a5c9e", "#2b1b45"], style: "Piano arrangement" },
+  { id: "bethlehem", title: "O Little Town of Bethlehem", src: "./assets/audio/o-little-town-of-bethlehem.ogg", free: false, e: "⭐", c: ["#b8860b", "#5a3a00"], style: "Piano arrangement" }
 ];
 
 const music = {
-  idx: S.lastTrack || 0,
+  idx: Math.min(TRACKS.length - 1, Math.max(0, Number(S.lastTrack) || 0)),
   playing: false,
-  loopStart: 0,
-  loopDur: 0,
-  timeline: null,
-  nextLoop: 0,
-  timer: null,
-  nodes: []
+  audio: new Audio()
 };
-
-function buildTimeline(track) {
-  const beat = 60 / track.bpm;
-  const parsed = parseMelody(track.notes);
-  let t = 0;
-  const ev = [];
-  parsed.forEach(n => {
-    if (n.midi !== null) ev.push({ t: t, midi: n.midi, dur: n.dur * beat * 0.92 });
-    t += n.dur * beat;
-  });
-  return { events: ev, length: t };
-}
-
-function scheduleNote(t, midi, dur) {
-  const ctx = AE.ctx;
-  const f = 440 * Math.pow(2, (midi - 69) / 12);
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(0.20, t + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 1.8 + 0.5);
-
-  const o1 = ctx.createOscillator(); o1.type = "triangle"; o1.frequency.value = f;
-  const o2 = ctx.createOscillator(); o2.type = "sine"; o2.frequency.value = f * 2;
-  const g2 = ctx.createGain(); g2.gain.value = 0.22;
-  o1.connect(g); o2.connect(g2); g2.connect(g);
-  g.connect(AE.master);
-
-  o1.start(t); o2.start(t);
-  const end = t + dur * 1.8 + 0.6;
-  o1.stop(end); o2.stop(end);
-  music.nodes.push(o1, o2);
-}
-
-function scheduleLoop(startTime) {
-  const tl = music.timeline;
-  tl.events.forEach(e => scheduleNote(startTime + e.t, e.midi, e.dur));
-}
+music.audio.preload = "metadata";
+music.audio.volume = S.volume;
+music.audio.addEventListener("ended", () => {
+  if (!music.playing || S.repeat) return;
+  const next = S.shuffle ? Math.floor(Math.random() * TRACKS.length) : (music.idx + 1) % TRACKS.length;
+  if (canPlay(next)) startMusic(next);
+  else stopMusic();
+});
 
 function startMusic(idx) {
-  AE.init();
-  if (!AE.ctx) { toast("Audio is not supported on this device"); return; }
-  if (AE.ctx.state === "suspended") AE.ctx.resume();
-
+  const track = TRACKS[idx];
+  if (!track) return;
+  music.audio.pause();
   music.idx = idx;
   S.lastTrack = idx; save();
-
-  const track = TRACKS[idx];
-  music.timeline = buildTimeline(track);
-  music.loopDur = music.timeline.length;
-  music.loopStart = AE.ctx.currentTime + 0.12;
-  music.nextLoop = music.loopStart;
-
-  stopScheduled();
-  scheduleLoop(music.nextLoop);
-  music.nextLoop += music.loopDur;
+  music.audio.src = track.src;
+  music.audio.loop = !!S.repeat;
+  music.audio.volume = S.volume;
   music.playing = true;
-
-  clearInterval(music.timer);
-  music.timer = setInterval(() => {
-    if (!music.playing || !AE.ctx) return;
-    const now = AE.ctx.currentTime;
-    while (music.nextLoop < now + 0.8) {
-      if (!S.repeat) {
-        // don't loop; schedule the advance
-        const target = music.nextLoop;
-        clearInterval(music.timer);
-        music.timer = null;
-        const wait = Math.max(0, (target - now) * 1000) + 120;
-        setTimeout(() => {
-          if (!music.playing) return;
-          const next = S.shuffle ? Math.floor(Math.random() * TRACKS.length) : (music.idx + 1) % TRACKS.length;
-          if (!canPlay(next)) { stopMusic(); return; }
-          startMusic(next);
-        }, wait);
-        return;
-      }
-      scheduleLoop(music.nextLoop);
-      music.nextLoop += music.loopDur;
-    }
-  }, 120);
-
+  const request = music.audio.play();
+  if (request && request.catch) request.catch(error => {
+    if (error && error.name === "AbortError") return;
+    if (music.idx !== idx) return;
+    music.playing = false;
+    toast("Could not play this recording. Check your connection and try again.");
+    updatePlayerUI(); renderTracks();
+  });
   updatePlayerUI();
   renderTracks();
 }
 
-function stopScheduled() {
-  music.nodes.forEach(n => { try { n.stop(0); } catch (e) {} });
-  music.nodes = [];
-}
-
 function pauseMusic() {
-  if (!AE.ctx || !music.playing) return;
+  if (!music.playing) return;
+  music.audio.pause();
   music.playing = false;
-  clearInterval(music.timer); music.timer = null;
-  AE.ctx.suspend();
   updatePlayerUI();
   renderTracks();
 }
 function resumeMusic() {
-  if (!AE.ctx) { startMusic(music.idx); return; }
-  if (AE.ctx.state === "suspended") AE.ctx.resume();
   music.playing = true;
-  clearInterval(music.timer);
-  music.timer = setInterval(() => {
-    if (!music.playing || !AE.ctx) return;
-    const now = AE.ctx.currentTime;
-    while (music.nextLoop < now + 0.8) {
-      scheduleLoop(music.nextLoop);
-      music.nextLoop += music.loopDur;
-    }
-  }, 120);
+  const request = music.audio.src ? music.audio.play() : null;
+  if (!request) { startMusic(music.idx); return; }
+  if (request.catch) request.catch(error => {
+    if (error && error.name === "AbortError") return;
+    music.playing = false;
+    toast("Could not resume playback. Tap Play to try again.");
+    updatePlayerUI(); renderTracks();
+  });
   updatePlayerUI();
   renderTracks();
 }
 function stopMusic() {
+  music.audio.pause();
+  try { music.audio.currentTime = 0; } catch (e) {}
   music.playing = false;
-  clearInterval(music.timer); music.timer = null;
-  stopScheduled();
   updatePlayerUI();
   renderTracks();
 }
 function toggleMusic() {
   if (music.playing) pauseMusic();
-  else if (music.timeline) resumeMusic();
+  else if (music.audio.src) resumeMusic();
   else startMusic(music.idx);
 }
 
@@ -1497,21 +1403,22 @@ function canPlay(i) {
 
 function playTrack(i) {
   if (!canPlay(i)) { openPremiumGate(); return; }
-  if (music.playing && music.idx === i) { pauseMusic(); return; }
-  if (music.playing && music.idx === i) return;
+  if (music.idx === i) {
+    if (music.playing) pauseMusic();
+    else resumeMusic();
+    return;
+  }
   startMusic(i);
 }
 
 function musicPos() {
-  if (!AE.ctx || !music.loopDur) return 0;
-  const el = AE.ctx.currentTime - music.loopStart;
-  return ((el % music.loopDur) + music.loopDur) % music.loopDur;
+  return Number.isFinite(music.audio.currentTime) ? music.audio.currentTime : 0;
 }
 
 function updatePlayerUI() {
   const tr = TRACKS[music.idx] || TRACKS[0];
   $("#mpTitle").textContent = tr.title;
-  $("#mpSub").textContent = music.playing ? "Now Playing" : "Paused";
+  $("#mpSub").textContent = music.playing ? "Now Playing · Recorded" : (music.audio.src ? "Paused" : "Ready to play");
   $("#mpArt").textContent = tr.e;
   $("#mpArt").style.background = "linear-gradient(150deg," + tr.c[0] + "," + tr.c[1] + ")";
   $("#mpPlay").textContent = music.playing ? "⏸" : "▶";
@@ -1519,8 +1426,8 @@ function updatePlayerUI() {
 }
 
 setInterval(() => {
-  if (!music.playing || !AE.ctx) return;
-  const p = musicPos() / (music.loopDur || 1);
+  if (!music.playing || !Number.isFinite(music.audio.duration) || music.audio.duration <= 0) return;
+  const p = musicPos() / music.audio.duration;
   $("#mpProg").style.width = clamp(p * 100, 0, 100) + "%";
 }, 250);
 
@@ -1705,7 +1612,7 @@ function renderTracks() {
     return '<div class="track' + (playing ? " playing" : "") + (locked ? " locked" : "") + '" data-track="' + x.i + '">' +
       '<div class="track-art" style="background:linear-gradient(150deg,' + tr.c[0] + "," + tr.c[1] + ')">' + tr.e + "</div>" +
       '<div class="track-meta"><div class="track-name">' + tr.title + "</div>" +
-      '<div class="track-sub">' + (locked ? "⭐ Premium track" : (playing ? "Now playing" : "Instrumental")) + "</div></div>" +
+      '<div class="track-sub">' + (locked ? "⭐ Premium track" : (playing ? "Now playing" : tr.style + " · Recorded")) + "</div></div>" +
       '<button class="track-play" aria-label="Play">' + (locked ? "🔒" : playing ? "⏸" : "▶") + "</button>" +
       "</div>";
   }).join("");
@@ -2623,9 +2530,9 @@ function wire() {
     if (modalBtn) {
       const k = modalBtn.dataset.modal;
       if (k === "privacy") {
-        openModal("<h3>Privacy Policy</h3><p>Christmas Countdown stores all of your data locally on your device — your settings, game scores, Advent progress and preferences never leave your phone.</p><p>We do not collect analytics, we do not use advertising SDKs in the Premium version, and we never sell data. Notification permissions are used only to send the reminders you explicitly enable.</p><p>Purchases are processed by Google Play Billing; we never see your payment details.</p><button class='btn small' onclick='closeModal()' style='width:100%;margin-top:8px'>Close</button>");
+        openModal("<h3>Privacy Policy</h3><p>Christmas Countdown stores your settings, game scores, Advent progress and preferences locally on your device.</p><p>We do not collect analytics or sell personal data. Notification permissions are used only for reminders you explicitly enable. The music player streams its credited recordings from this app's website.</p><p>Premium in this preview is a local demo unlock. No payment is taken and Google Play Billing is not connected.</p><button class='btn small' onclick='closeModal()' style='width:100%;margin-top:8px'>Close</button>");
       } else {
-        openModal("<h3>Terms of Use</h3><p>Christmas Countdown is provided as-is for personal, non-commercial enjoyment. Premium is a digital unlock tied to your store account; statutory rights and store refund policies apply.</p><p>All artwork and audio in this app are original creations or public-domain traditional melodies performed by an in-app synthesizer.</p><button class='btn small' onclick='closeModal()' style='width:100%;margin-top:8px'>Close</button>");
+        openModal("<h3>Terms of Use</h3><p>Christmas Countdown is provided as-is for personal enjoyment. Premium in this preview is a local demo unlock. No payment is taken and Google Play Billing is not connected.</p><p>The app's recorded music is credited in the Music screen and shared under the listed Creative Commons Attribution licenses.</p><button class='btn small' onclick='closeModal()' style='width:100%;margin-top:8px'>Close</button>");
       }
       return;
     }
