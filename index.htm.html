@@ -301,6 +301,11 @@ body.light #gameBoard{background:rgba(255,255,255,.5)}
   box-shadow:0 10px 26px rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.14);
   display:flex;align-items:center;gap:14px;
 }
+.widget-preview-set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:10px}
+.widget-preview.compact{min-height:145px;margin:0;padding:12px;flex-direction:column;justify-content:center;text-align:center;gap:3px}
+.widget-preview.wide{grid-column:1/-1;min-height:84px;margin:0;padding:12px 16px}
+.widget-preview.compact .wbig{font-size:30px}
+.widget-preview.wide .wbig{font-size:28px}
 .widget-preview .wsmall{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;opacity:.8;font-weight:700}
 .widget-preview .wbig{font-size:34px;font-weight:800;line-height:1;letter-spacing:-1.5px}
 .widget-preview .wsub{font-size:11px;opacity:.85;font-weight:600;margin-top:3px}
@@ -577,7 +582,10 @@ details p{font-size:12.5px;line-height:1.6;color:var(--text-dim);margin:10px 0 0
     <div class="card" style="padding:14px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
         <strong style="font-size:15px">🎁 My Advent Calendar</strong>
-        <span style="font-size:11px;color:var(--text-dim);font-weight:700" id="adventCount">0 / 24</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:10px;color:var(--text-dim);font-weight:700;text-align:right" id="adventCount">0 opened · 0 done</span>
+          <button class="btn small" id="resetAdventBtn" style="padding:8px 10px">↻ Reset</button>
+        </div>
       </div>
       <div class="advent-grid" id="adventGrid"></div>
     </div>
@@ -636,8 +644,7 @@ details p{font-size:12.5px;line-height:1.6;color:var(--text-dim);margin:10px 0 0
         <button class="btn small" id="manageBtn" style="width:100%">⚙️ Manage</button>
       </div>
       <p style="font-size:11px;color:var(--text-dim);line-height:1.6;margin:12px 0 0;font-weight:600">
-        <strong>Demo build notice:</strong> purchases in this web preview are simulated locally so you can explore every feature.
-        The production Android release uses Google Play Billing — entitlements are tied to your Google account and restored automatically on reinstall or a new device.
+        <strong>Preview purchase:</strong> Premium is a local demo unlock on this device. No payment is taken and Google Play billing is not connected.
       </p>
     </div>
   </section>
@@ -729,16 +736,15 @@ details p{font-size:12.5px;line-height:1.6;color:var(--text-dim);margin:10px 0 0
     <h2 class="section-title">📱 Widgets</h2>
     <div class="card">
       <p style="font-size:12.5px;color:var(--text-dim);margin:0 0 12px;line-height:1.6;font-weight:600">
-        Preview and customise your home screen widget. Export a high-resolution PNG any time.
+        Pick a look, preview all three sizes, then save it to your Android home-screen widgets.
       </p>
       <div id="widgetPreviewWrap"></div>
       <div class="btn-row" style="margin-top:4px">
         <button class="btn small" id="widgetStyleBtn" style="width:100%">🎨 Style</button>
-        <button class="btn small btn-gold" id="widgetSaveBtn" style="width:100%">⬇️ Save PNG</button>
+        <button class="btn small btn-gold" id="widgetSaveBtn" style="width:100%">✓ Save widget style</button>
       </div>
       <p style="font-size:11px;color:var(--text-dim);line-height:1.6;margin:12px 0 0;font-weight:600">
-        Native Android home screen widgets (small / medium / large) are provided by the Android release build via AppWidgetProvider.
-        In this web preview you can design and export the widget artwork.
+        Your saved colour is applied to Compact, Classic and Wide widgets. For a PNG preview, tap the preview itself.
       </p>
     </div>
 
@@ -784,7 +790,7 @@ details p{font-size:12.5px;line-height:1.6;color:var(--text-dim);margin:10px 0 0
     <details><summary>Why are some Advent doors locked?</summary>
       <p>One door unlocks each day in December, just like a real advent calendar. Doors you have already opened can be revisited at any time. Premium members get HD artwork inside each door.</p></details>
     <details><summary>How do I add the widget to my home screen?</summary>
-      <p>In the Android release, long-press your home screen, choose <em>Widgets</em>, find <em>Christmas Countdown</em> and drag the size you want. In this web preview you can design the widget and export it as a PNG image.</p></details>
+      <p>Install the Android app, then long-press your home screen, choose <em>Widgets</em>, find <em>Christmas Countdown</em> and drag Compact, Classic or Wide. Choose a colour in Settings and tap <em>Save widget style</em> to update every widget. Tap a preview to save it as a PNG.</p></details>
     <details><summary>How do I restore my Premium purchase?</summary>
       <p>Open <strong>Premium → Restore Purchases</strong>. On Android your purchase is linked to your Google account and is restored automatically after reinstalling or switching devices.</p></details>
     <details><summary>Notifications aren't arriving</summary>
@@ -894,6 +900,7 @@ const DEFAULTS = {
   notif: { daily: false, morning: false, advent: false, eve: false, day: false, time: "09:00" },
   best: {},
   adventSeen: {},
+  adventDone: {},
   gameTheme: "classic",
   gameDiff: "easy",
   widgetStyle: 0
@@ -904,7 +911,9 @@ function load() {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return JSON.parse(JSON.stringify(DEFAULTS));
     const p = JSON.parse(raw);
-    return Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), p);
+    const state = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), p);
+    state.adventDone = state.adventDone || {};
+    return state;
   } catch (e) { return JSON.parse(JSON.stringify(DEFAULTS)); }
 }
 function save() {
@@ -1732,6 +1741,33 @@ const ADVENT = [
   { t: "Merry Christmas!", e: "🎁", c: ["#991b1b", "#fca5a5"], m: "The big day is here. Merry Christmas! May your day be warm, bright and full of the people you love." }
 ];
 
+const ADVENT_ACTIVITIES = [
+  "Draw a tiny snowflake and send it to someone you care about.",
+  "Play or hum your favourite Christmas song for one minute.",
+  "Make a kind note for someone who could use a smile.",
+  "Name three things that make a winter day feel cosy.",
+  "Take three slow breaths and enjoy a quiet moment.",
+  "Tell someone one thing you appreciate about them.",
+  "Do a small helpful thing at home without being asked.",
+  "Think of a happy memory from a past Christmas.",
+  "Make yourself a warm drink and enjoy it without rushing.",
+  "Look outside and spot one beautiful detail in the sky.",
+  "Choose a book, film or song to share with someone.",
+  "Send a cheerful message to a friend or family member.",
+  "Make a paper star or sketch one in your favourite colours.",
+  "Write a short thank-you message to someone.",
+  "Read a favourite story passage or a page of a book.",
+  "Find out one fun fact about reindeer and tell someone.",
+  "Draw a snowflake pattern; every arm can be different.",
+  "Put a small treat or kind note somewhere as a surprise.",
+  "Try a two-minute puzzle, riddle or brain teaser.",
+  "Stir a drink or snack and make a little wish.",
+  "Step away from your screen and stretch for one minute.",
+  "Sing one line of a carol or make up a festive tune.",
+  "Choose one person to wish a peaceful Christmas Eve.",
+  "Share one warm wish for the year ahead."
+];
+
 function adventUnlocked(day) {
   if (S.unlockAll) return true;
   const now = new Date();
@@ -1745,21 +1781,44 @@ function renderAdvent() {
   const now = new Date();
   const todayNum = now.getMonth() === 11 ? now.getDate() : 0;
   let seenCount = 0;
+  let doneCount = 0;
 
   grid.innerHTML = ADVENT.map((a, i) => {
     const day = i + 1;
     const unlocked = adventUnlocked(day);
     const opened = !!S.adventSeen[day];
+    const done = !!S.adventDone[day];
     if (opened) seenCount++;
+    if (done) doneCount++;
     const isToday = todayNum === day;
     return '<button class="door ' + (unlocked ? (opened ? "opened" : "") : "locked") +
       (isToday ? " today" : "") + '" data-door="' + day + '" ' + (unlocked ? "" : "disabled") + ">" +
       '<span class="dn">' + day + "</span>" +
-      (unlocked ? '<span class="de">' + (opened ? a.e : "🎁") + "</span>" : "") +
+      (unlocked ? '<span class="de">' + (done ? "✅" : opened ? a.e : "🎁") + "</span>" : "") +
       "</button>";
   }).join("");
 
-  $("#adventCount").textContent = seenCount + " / 24";
+  $("#adventCount").textContent = seenCount + " opened · " + doneCount + " done";
+}
+
+function resetAdventProgress() {
+  openModal(
+    "<h3>Reset Advent progress?</h3>" +
+    "<p>This clears which doors you opened and which activities you completed.</p>" +
+    '<div class="btn-row">' +
+      '<button class="btn small" onclick="closeModal()" style="width:100%">Keep progress</button>' +
+      '<button class="btn btn-primary small" id="confirmAdventReset" style="width:100%">Reset progress</button>' +
+    "</div>"
+  );
+  const confirm = $("#confirmAdventReset");
+  if (confirm) confirm.onclick = () => {
+    S.adventSeen = {};
+    S.adventDone = {};
+    save();
+    closeModal();
+    renderAdvent();
+    toast("Advent progress reset");
+  };
 }
 
 function openDoor(day) {
@@ -1773,6 +1832,7 @@ function openDoor(day) {
   setTimeout(() => sfx(1320, 0.2, "sine"), 90);
 
   const hd = S.premium ? "" : '<div class="locked-note">⭐ Premium unlocks HD artwork for this surprise.</div>';
+  const completed = !!S.adventDone[day];
   openModal(
     '<div style="border-radius:20px;padding:26px 18px;text-align:center;margin-bottom:14px;position:relative;overflow:hidden;' +
       "background:linear-gradient(160deg," + a.c[0] + "," + a.c[1] + ')">' +
@@ -1781,14 +1841,28 @@ function openDoor(day) {
       '<div style="font-size:21px;font-weight:800;margin-top:4px">' + a.t + "</div>" +
     "</div>" +
     '<p style="font-size:13.5px;line-height:1.65;color:var(--text);margin:0 0 12px">' + a.m + "</p>" +
+    '<div style="border-radius:16px;padding:14px;background:rgba(255,255,255,.07);border:1px solid var(--card-brd);margin:12px 0">' +
+      '<strong style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#f2c14e">🎯 Today\'s little activity</strong>' +
+      '<p style="margin:7px 0 0;color:var(--text);font-size:13px;line-height:1.5">' + ADVENT_ACTIVITIES[day - 1] + "</p>" +
+    "</div>" +
     hd +
-    '<div class="btn-row" style="margin-top:16px">' +
+    '<button class="btn btn-green" id="adventDone" data-day="' + day + '" style="width:100%;margin-top:12px">' + (completed ? "✅ Activity completed" : "✓ I did it") + "</button>" +
+    '<div class="btn-row" style="margin-top:9px">' +
       '<button class="btn small" onclick="closeModal()" style="width:100%">Close</button>' +
       '<button class="btn btn-primary small" id="adventShare" style="width:100%">📲 Share</button>' +
     "</div>"
   );
   const sh = $("#adventShare");
   if (sh) sh.onclick = () => { closeModal(); shareAdventCard(day); };
+  const doneButton = $("#adventDone");
+  if (doneButton) doneButton.onclick = () => {
+    S.adventDone[day] = !S.adventDone[day];
+    save();
+    sfx(S.adventDone[day] ? 1040 : 520, 0.1, "sine");
+    closeModal();
+    renderAdvent();
+    toast(S.adventDone[day] ? "Activity completed 🎄" : "Activity marked as not done");
+  };
   renderAdvent();
 }
 
@@ -2030,19 +2104,45 @@ function renderWidgetPreview() {
   const wrap = $("#widgetPreviewWrap");
   if (!wrap) return;
   const w = widgetInfo();
+  const paint = 'background:linear-gradient(150deg,' + w.st.bg[0] + "," + w.st.bg[1] + ");color:" + w.st.fg + '"';
   wrap.innerHTML =
-    '<div class="widget-preview" style="background:linear-gradient(150deg,' + w.st.bg[0] + "," + w.st.bg[1] +
-      ");color:" + w.st.fg + '">' +
-      '<div style="font-size:30px">🎄</div>' +
+    '<div class="widget-preview-set">' +
+    '<div class="widget-preview compact" data-widget-preview style="' + paint + '>' +
+      '<div style="font-size:20px">🎄</div><div class="wbig">' + w.days + '</div>' +
+      '<div class="wsub" style="color:' + w.st.acc + '">DAYS TO CHRISTMAS</div>' +
+    '</div>' +
+    '<div class="widget-preview" data-widget-preview style="' + paint + '>' +
+      '<div style="font-size:27px">🎄</div>' +
       '<div><div class="wsmall" style="color:' + w.st.acc + '">Christmas Countdown</div>' +
       '<div class="wbig">' + w.days + '</div>' +
       '<div class="wsub">days until Christmas</div></div>' +
-    "</div>" +
+    '</div>' +
+    '<div class="widget-preview wide" data-widget-preview style="' + paint + '>' +
+      '<div style="flex:1"><div class="wsmall" style="color:' + w.st.acc + '">Christmas Countdown</div>' +
+      '<div class="wsub">December 25 · ' + nextChristmas().getFullYear() + '</div></div>' +
+      '<div class="wbig">' + w.days + '</div>' +
+    '</div></div>' +
     '<p style="font-size:11px;color:var(--text-dim);font-weight:700;margin:0 0 8px">Style: ' + w.st.name +
       (w.st.free ? "" : " ⭐") + "</p>";
+  wrap.querySelectorAll("[data-widget-preview]").forEach(preview => {
+    preview.title = "Tap to export this widget preview as a PNG";
+    preview.onclick = () => exportWidgetPNG();
+  });
 }
 
 function saveWidgetPNG() {
+  const w = widgetInfo();
+  if (window.AndroidWidgetBridge && typeof window.AndroidWidgetBridge.setStyle === "function") {
+    window.AndroidWidgetBridge.setStyle(S.widgetStyle);
+    toast(w.st.name + " style saved to all Android widgets ✓");
+    sfx(760, 0.12, "sine");
+    return;
+  }
+  exportWidgetPNG();
+  toast("PNG preview saved. Open the Android app to apply this style to home-screen widgets.");
+}
+
+function exportWidgetPNG() {
   const w = widgetInfo();
   const c = document.createElement("canvas");
   c.width = 1200; c.height = 600;
@@ -2071,8 +2171,6 @@ function saveWidgetPNG() {
   x.fillText("❄️", 1030, 400);
 
   downloadCanvas(c, "christmas-widget.png");
-  toast("Widget image saved");
-  sfx(760, 0.12, "sine");
 }
 
 function downloadCanvas(canvas, name) {
@@ -2224,14 +2322,37 @@ function updatePremiumUI() {
       ? (S.premiumType === "lifetime" ? "Lifetime Premium — active forever" : "Premium 2026 — active until 31 Jan 2027")
       : "Free plan";
   }
+  $$('[data-buy]').forEach(button => {
+    if (S.premium) {
+      button.textContent = "✓ Premium already active";
+      button.disabled = true;
+      button.setAttribute("aria-label", "Premium already active");
+      button.style.opacity = ".72";
+    } else {
+      button.disabled = false;
+      button.style.opacity = "";
+      button.textContent = button.dataset.buy === "lifetime"
+        ? "Get Lifetime Premium" : "Choose Premium 2026";
+    }
+  });
 }
 
 function purchase(type) {
+  if (S.premium) {
+    openModal(
+      '<div style="text-align:center;padding:10px 0"><div style="font-size:48px">✅</div>' +
+      "<h3>Premium is already active</h3>" +
+      "<p>Your " + (S.premiumType === "lifetime" ? "Lifetime Premium" : "Premium 2026") +
+      " is unlocked on this device. You do not need to choose it again.</p></div>" +
+      '<button class="btn btn-gold" onclick="closeModal()" style="width:100%">Continue</button>'
+    );
+    return;
+  }
   const label = type === "lifetime" ? "Lifetime Premium (€8.99, one-time)" : "Premium 2026 (€3.49)";
   openModal(
     "<h3>Confirm purchase</h3>" +
     "<p>You are about to unlock <strong>" + label + "</strong>.</p>" +
-    '<p style="font-size:11.5px">Demo build: this simulates a Google Play Billing purchase locally. No real payment is taken.</p>' +
+    '<p style="font-size:11.5px">This preview unlocks Premium on this device only. No payment is taken and Play billing is not connected.</p>' +
     '<div class="btn-row">' +
       '<button class="btn small" onclick="closeModal()" style="width:100%">Cancel</button>' +
       '<button class="btn btn-gold small" id="confirmBuy" style="width:100%">Confirm</button>' +
@@ -2254,8 +2375,9 @@ function purchase(type) {
       openModal(
         '<div style="text-align:center;padding:10px 0">' +
           '<div style="font-size:52px">🎉</div>' +
-          "<h3>Premium unlocked!</h3>" +
-          "<p>Everything is now available. Thank you and Merry Christmas!</p>" +
+          "<h3>Premium activated ✓</h3>" +
+          "<p>" + (type === "lifetime" ? "Lifetime Premium" : "Premium 2026") +
+          " is now active on this device. The plan button is marked as already active so you will not be asked to choose it again.</p>" +
         "</div>" +
         '<button class="btn btn-gold" onclick="closeModal()" style="width:100%">Start exploring</button>'
       );
@@ -2265,13 +2387,13 @@ function purchase(type) {
 
 function restorePurchases() {
   if (S.premium) {
-    toast("Your Premium purchase is already active ✓");
+    toast("Your " + (S.premiumType === "lifetime" ? "Lifetime Premium" : "Premium 2026") + " is already active ✓");
     return;
   }
   openModal(
     "<h3>Restore Purchases</h3>" +
-    "<p>We could not find a previous purchase on this device.</p>" +
-    '<p style="font-size:11.5px">In the Android release, purchases are restored automatically from your Google Play account.</p>' +
+    "<p>There is no saved Premium unlock on this device.</p>" +
+    '<p style="font-size:11.5px">This preview does not connect to Google Play billing, so no real purchases can be restored here.</p>' +
     '<button class="btn small" onclick="closeModal()" style="width:100%">Close</button>'
   );
 }
@@ -2559,7 +2681,7 @@ function wire() {
       (S.premium
         ? "Your Premium is active: <strong>" + (S.premiumType === "lifetime" ? "Lifetime Premium" : "Premium 2026") + "</strong>."
         : "You are currently on the Free plan. Unlock Premium to access every feature.") +
-      "</p><p style='font-size:11.5px'>Subscriptions and purchases are managed through Google Play in the Android release.</p>" +
+      "</p><p style='font-size:11.5px'>Premium selection in this preview is a local demo unlock. No payment is taken and Google Play billing is not connected.</p>" +
       "<button class='btn small' onclick='closeModal()' style='width:100%'>Close</button>");
   };
 
@@ -2603,6 +2725,8 @@ function wire() {
   $("#helpMail").onclick = () => {
     window.location.href = "mailto:support@christmascountdown.app?subject=Christmas%20Countdown%20Support";
   };
+
+  $("#resetAdventBtn").onclick = resetAdventProgress;
 
   // Keyboard
   document.addEventListener("keydown", e => {
